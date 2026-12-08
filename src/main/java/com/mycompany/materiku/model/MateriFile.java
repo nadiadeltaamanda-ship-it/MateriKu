@@ -2,7 +2,10 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package com.mycompany.materiku;
+package com.mycompany.materiku.model;
+
+import com.mycompany.materiku.model.Materi;
+import java.io.File;
 
 /**
  *
@@ -22,7 +25,7 @@ public class MateriFile extends Materi {
     public void setLokasiFile(String lokasiFile) { this.lokasiFile = lokasiFile; }
 
     @Override
-    public String getJenis() { return "File Lokal"; }
+    public String getJenis() { return "File"; }
 
     @Override
     public String getSumber() { return lokasiFile; }

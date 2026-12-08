@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  */
 
-package com.mycompany.materiku;
+package com.mycompany.materiku.model;
 
 /**
  *
@@ -81,5 +81,13 @@ public class Materi {
     public void tampilkanBaris() {
         System.out.printf("[%d] %-30s | %-25s | Pert. %d | %s%n",
                 id, judul, mataKuliah.getNama(), nomorPertemuan, getJenis());
+    }
+
+    public String ringkasanBaris() {
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    }
+
+    public boolean detailTeks() {
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 }

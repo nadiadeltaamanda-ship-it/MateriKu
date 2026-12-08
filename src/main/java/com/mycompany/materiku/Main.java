@@ -8,7 +8,14 @@ package com.mycompany.materiku;
  *
  * @author ASUS
  */
-import java.util.ArrayList;
+import com.mycompany.materiku.model.FileManager;
+import com.mycompany.materiku.model.CsvManager;
+import com.mycompany.materiku.model.ArsipMateri;
+import com.mycompany.materiku.model.MataKuliah;
+import com.mycompany.materiku.model.MateriTautan;
+import com.mycompany.materiku.model.MateriFile;
+import com.mycompany.materiku.model.Materi;
+import java.util.List;
 import java.util.Scanner;
 
 public class Main {
@@ -55,6 +62,12 @@ public class Main {
                 case 9:
                     tambahCatatan();
                     break;
+                case 10:
+                    eksporCsv();
+                    break;
+                case 11:
+                    imporCsv();
+                    break;
                 case 0:
                     jalan = false;
                     System.out.println("Terima kasih telah menggunakan MateriKu!");
@@ -77,6 +90,8 @@ public class Main {
         System.out.println("7. Ubah Materi");
         System.out.println("8. Hapus Materi");
         System.out.println("9. Tambah Catatan Pribadi");
+        System.out.println("10. Simpan salinan data");
+        System.out.println("11. Muat salinan data");
         System.out.println("0. Keluar");
         System.out.println("================================");
     }
@@ -108,14 +123,14 @@ public class Main {
         }
     }
 
-    //Dashboard 
+
     private static void tampilkanDashboard() {
         System.out.println("\n----------- DASHBOARD -----------");
         System.out.println("Jumlah mata kuliah   : " + arsip.getDaftarMataKuliah().size());
         System.out.println("Jumlah materi        : " + arsip.getDaftarMateri().size());
         System.out.println("Materi terakhir ditambahkan:");
 
-        ArrayList<Materi> semua = arsip.getDaftarMateri();
+        List<Materi> semua = (List<Materi>) arsip.getDaftarMateri();
         if (semua.isEmpty()) {
             System.out.println("   (belum ada materi)");
         } else {
@@ -127,7 +142,7 @@ public class Main {
         }
     }
 
-    //Kelola Mata Kuliah 
+
     private static void menuMataKuliah() {
         boolean kembali = false;
         while (!kembali) {
@@ -142,7 +157,13 @@ public class Main {
             switch (pilih) {
                 case 1: {
                     String kode = bacaTeksWajib("Kode mata kuliah : ");
-                    String nama = bacaTeksWajib("Nama mata kuliah : ");
+                    String nama;
+                    do {
+                        nama = bacaTeksWajib("Nama mata kuliah : ");
+                        if (!MataKuliah.namaValid(nama)) {
+                            System.out.println("Nama mata kuliah tidak boleh berupa angka saja.");
+                        }
+                    } while (!MataKuliah.namaValid(nama));
                     if (arsip.tambahMataKuliah(new MataKuliah(kode, nama))) {
                         System.out.println("Mata kuliah berhasil ditambahkan.");
                     } else {
@@ -160,8 +181,11 @@ public class Main {
                         System.out.println("Mata kuliah tidak ditemukan.");
                     } else {
                         String namaBaru = bacaTeks("Nama baru (kosongkan jika tidak diubah): ");
-                        if (!namaBaru.isEmpty()) {
+                        if (!namaBaru.isEmpty() && !MataKuliah.namaValid(namaBaru)) {
+                            System.out.println("Nama mata kuliah tidak boleh berupa angka saja.");
+                        } else if (!namaBaru.isEmpty()) {
                             mk.setNama(namaBaru);
+                            arsip.perbaruiMataKuliah(mk);
                             System.out.println("Mata kuliah berhasil diubah.");
                         }
                     }
@@ -191,7 +215,7 @@ public class Main {
     }
 
     private static boolean tampilkanDaftarMataKuliah() {
-        ArrayList<MataKuliah> daftar = arsip.getDaftarMataKuliah();
+        List<MataKuliah> daftar = arsip.getDaftarMataKuliah();
         if (daftar.isEmpty()) {
             System.out.println("Belum ada mata kuliah.");
             return false;
@@ -203,7 +227,7 @@ public class Main {
         return true;
     }
 
-    //Tambah Materi 
+
     private static void tambahMateri() {
         if (!tampilkanDaftarMataKuliah()) {
             System.out.println("Tambahkan mata kuliah terlebih dahulu (menu 2).");
@@ -231,7 +255,20 @@ public class Main {
 
         Materi baru;
         if (jenis == 1) {
-            String lokasi = bacaTeksWajib("Lokasi file (mis. C:\\Kuliah\\PBO.pdf): ");
+            String path = bacaTeksWajib("Lokasi file di komputer (mis. C:\\Kuliah\\PBO.pdf): ");
+            java.io.File berkas = new java.io.File(path);
+            if (!berkas.isFile()) {
+                System.out.println("File tidak ditemukan. Penyimpanan dibatalkan.");
+                return;
+            }
+            String lokasi;
+            try {
+            FileManager fileManager = new FileManager();
+            lokasi = fileManager.salin(berkas);
+            } catch (java.io.IOException e) {
+                System.out.println("Gagal menyimpan file: " + e.getMessage());
+                return;
+            }
             baru = new MateriFile(arsip.buatId(), judul, deskripsi, pertemuan, mk, lokasi);
         } else if (jenis == 2) {
             String platform = bacaTeksWajib("Platform (Google Drive/Vclass/dll): ");
@@ -246,14 +283,14 @@ public class Main {
         System.out.println("Materi berhasil disimpan dengan ID " + baru.getId() + ".");
     }
 
-    //Cari Materi
+
     private static void cariMateri() {
         String kata = bacaTeksWajib("Masukkan judul/kata kunci: ");
-        ArrayList<Materi> hasil = arsip.cariMateri(kata);
+        List<Materi> hasil = (List<Materi>) arsip.cariMateri(kata);
         tampilkanHasil(hasil);
     }
 
-    //Filter Materi
+
     private static void filterMateri() {
         MataKuliah mk = null;
         String kode = bacaTeks("Kode mata kuliah (kosongkan untuk semua): ");
@@ -265,10 +302,10 @@ public class Main {
             }
         }
         int pert = bacaAngka("Nomor pertemuan (0 untuk semua): ");
-        tampilkanHasil(arsip.filterMateri(mk, pert));
+        tampilkanHasil((List<Materi>) arsip.filterMateri(mk, pert));
     }
 
-    private static void tampilkanHasil(ArrayList<Materi> hasil) {
+    private static void tampilkanHasil(List<Materi> hasil) {
         if (hasil.isEmpty()) {
             System.out.println("Materi tidak ditemukan.");
             return;
@@ -279,7 +316,7 @@ public class Main {
         }
     }
 
-    //Detail Materi
+
     private static void lihatDetailMateri() {
         int id = bacaAngka("Masukkan ID materi: ");
         Materi m = arsip.cariMateriById(id);
@@ -291,7 +328,7 @@ public class Main {
         }
     }
 
-    //Ubah Materi
+    
     private static void ubahMateri() {
         int id = bacaAngka("Masukkan ID materi yang diubah: ");
         Materi m = arsip.cariMateriById(id);
@@ -319,21 +356,38 @@ public class Main {
             }
         }
 
-        
+
         if (m instanceof MateriFile) {
             MateriFile mf = (MateriFile) m;
-            String lokasi = bacaTeks("Lokasi file baru [" + mf.getLokasiFile() + "]: ");
-            if (!lokasi.isEmpty()) mf.setLokasiFile(lokasi);
+            String lokasi = bacaTeks("File baru dari komputer (kosongkan jika tidak diganti): ");
+            if (!lokasi.isEmpty()) {
+                java.io.File berkas = new java.io.File(lokasi);
+                if (!berkas.isFile()) {
+                    System.out.println("File tidak ditemukan, file tidak diganti.");
+                } else {
+                    try {
+                        FileManager fileManager = new FileManager();
+
+                        String lama = mf.getLokasiFile();
+                        mf.setLokasiFile(fileManager.salin(berkas));
+                        fileManager.hapusSalinan(lama);
+
+                    } catch (java.io.IOException e) {
+                        System.out.println("Gagal menyimpan file: " + e.getMessage());
+                    }
+                }
+            }
         } else if (m instanceof MateriTautan) {
             MateriTautan mt = (MateriTautan) m;
             String url = bacaTeks("URL baru [" + mt.getUrl() + "]: ");
             if (!url.isEmpty()) mt.setUrl(url);
         }
 
+        arsip.perbaruiMateri(m);
         System.out.println("Materi berhasil diperbarui.");
     }
 
-    //Hapus Materi
+
     private static void hapusMateri() {
         int id = bacaAngka("Masukkan ID materi yang dihapus: ");
         Materi m = arsip.cariMateriById(id);
@@ -350,7 +404,7 @@ public class Main {
         }
     }
 
-    //Catatan Pribadi
+
     private static void tambahCatatan() {
         int id = bacaAngka("Masukkan ID materi: ");
         Materi m = arsip.cariMateriById(id);
@@ -359,7 +413,33 @@ public class Main {
             return;
         }
         String catatan = bacaTeksWajib("Tulis catatan/ringkasan: ");
-        m.tambahCatatan(catatan);
+        arsip.tambahCatatan(m, catatan);
         System.out.println("Catatan berhasil ditambahkan.");
+    }
+
+    private static void eksporCsv() {
+        String path = bacaTeks("Nama file (kosongkan = materiku_data.mku): ");
+        if (path.isEmpty()) path = "materiku_data.mku";
+        try {
+            CsvManager.ekspor(arsip, new java.io.File(path));
+            System.out.println("Data berhasil disimpan ke " + path);
+        } catch (java.io.IOException e) {
+            System.out.println("Gagal menyimpan data: " + e.getMessage());
+        }
+    }
+
+    private static void imporCsv() {
+        String path = bacaTeks("Nama file (kosongkan = materiku_data.mku): ");
+        if (path.isEmpty()) path = "materiku_data.mku";
+        java.io.File file = new java.io.File(path);
+        if (!file.exists()) {
+            System.out.println("File tidak ditemukan.");
+            return;
+        }
+        try {
+            System.out.println(CsvManager.impor(arsip, file));
+        } catch (java.io.IOException e) {
+            System.out.println("Gagal membaca data: " + e.getMessage());
+        }
     }
 }
